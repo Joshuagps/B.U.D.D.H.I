@@ -1,7 +1,7 @@
 {
-  "name": "B.U.D.D.H.I. — your personal AI assistant",
+  "name": "B.U.D.D.H.I. Code — write, run and fix code",
   "short_name": "B.U.D.D.H.I.",
-  "description": "An AI assistant that runs on your own device, without wasting water.",
+  "description": "A code editor that runs Python, JavaScript, HTML/CSS, Java, C and C++, with an AI coding helper.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,21 @@
+B.U.D.D.H.I. Code — third-party notices
+
+B.U.D.D.H.I. Code runs your programs on your own device with these open-source projects.
+Thank you to everyone who made them.
+
+=== Code editor ===
+
+CodeMirror 6 (codemirror.net), Copyright Marijn Haverbeke and others, MIT License. Bundled in editor.js.
+
+=== Python ===
+
+Pyodide (pyodide.org), Copyright Pyodide contributors, Mozilla Public License 2.0 (https://www.mozilla.org/MPL/2.0/). Files in rt/py/ are the unchanged Pyodide 314.0.8 build (python_stdlib.zip is renamed python_stdlib.zip.wasm so every host serves it). Source: https://github.com/pyodide/pyodide . It contains CPython, Copyright Python Software Foundation, under the PSF License Agreement (https://docs.python.org/3/license.html).
+
+=== Java ===
+
+@live-codes/java-wasm 0.1.0 (github.com/live-codes/java), Apache License 2.0, with TeaVM and teavm-javac (Apache License 2.0). The javac compiler inside it comes from OpenJDK and is licensed under the GNU General Public License version 2 with the Classpath Exception; its notice and source pointers follow below. The classlib files are renamed to end in .wasm so every host serves them.
+
+=== C and C++ ===
+
+@live-codes/clang-wasm 0.3.0 (MIT), with Clang and LLD from LLVM 22.1.8 (Apache License 2.0 WITH LLVM-exception), libc++ headers and wasi-libc (Apache-2.0 WITH LLVM-exception, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0). The .gz files are renamed to end in .gz.wasm so every host serves them; B.U.D.D.H.I. changes two lines of clang-wasm.global.js so it reads the renamed files with the page's own sign-in. Its full notices follow below.
+
