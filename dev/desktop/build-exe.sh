@@ -43,6 +43,10 @@ Write, run and fix Python, JavaScript, HTML/CSS, Java, C and C++ - with an AI he
 
 Your programs run on this computer. The first time you run Python, Java or C/C++,
 it takes a few seconds to start that language. Your code is saved in your browser.
+When a program asks a question, type the answer in the Output panel and press Enter.
+Pictures (Python turtle and draw, Java and JavaScript Draw, C/C++ draw.h) appear in
+the Graphics tab. Python packages like numpy, pandas and matplotlib download the first
+time a program uses them, so that first time needs the internet.
 
 The AI helper: open Settings and choose an AI. "On this device" is free and private
 (needs a recent Chrome or Edge and a good graphics card). Or paste a free API key from
