@@ -5,13 +5,14 @@ MODE="$1"; OUT="$2"; HERE=/home/claude/coder; REPO=/home/claude/b.u.d.d.h.i
 [ -n "$MODE" ] && [ -n "$OUT" ] || { echo "usage: build.sh web|desktop|claude OUTDIR"; exit 1; }
 node $HERE/tools/build-i18n.js >/dev/null
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp $HERE/app/index.html $HERE/app/app.js $HERE/app/editor.js $HERE/app/i18n.js $HERE/app/run-worker.js $HERE/app/py-worker.mjs "$OUT/"
+cp $HERE/app/index.html $HERE/app/app.js $HERE/app/editor.js $HERE/app/i18n.js $HERE/app/run-worker.js $HERE/app/py-worker.mjs $HERE/app/bd-io.js $HERE/app/gfx.js "$OUT/"
+mkdir -p "$OUT/pylib" && for f in $HERE/app/pylib/*.py; do cp "$f" "$OUT/pylib/$(basename "$f").txt"; done
 $HERE/tools/prep-rt.sh "$OUT" >/dev/null
 SB='supabase: { url: "https://cwdpiqxssxqfuvnwixhr.supabase.co", key: "sb_publishable_Azdykbe_ZTto2WSbWQVirQ_MFWvLYFN" }'
 SITE='siteUrl: "https://joshuagps.github.io/B.U.D.D.H.I/"'
 case "$MODE" in
-  web) echo "window.BUDDHI_CONFIG = { mode: \"web\", $SITE, pwa: true, downloadUrl: \"https://github.com/Joshuagps/B.U.D.D.H.I/releases/latest/download/BUDDHI-windows.zip\", $SB };" > "$OUT/config.js" ;;
-  desktop) echo "window.BUDDHI_CONFIG = { mode: \"desktop\", $SITE };" > "$OUT/config.js" ;;
+  web) echo "window.BUDDHI_CONFIG = { mode: \"web\", $SITE, pwa: true, pyPackages: \"cdn\", downloadUrl: \"https://github.com/Joshuagps/B.U.D.D.H.I/releases/latest/download/BUDDHI-windows.zip\", $SB };" > "$OUT/config.js" ;;
+  desktop) echo "window.BUDDHI_CONFIG = { mode: \"desktop\", pyPackages: \"cdn\", $SITE };" > "$OUT/config.js" ;;
   claude) echo "window.BUDDHI_CONFIG = { mode: \"claude\", $SITE };" > "$OUT/config.js" ;;
   *) echo "unknown mode"; exit 1 ;;
 esac

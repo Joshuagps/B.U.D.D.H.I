@@ -75,13 +75,20 @@ select.sel { border: 1px solid var(--line); background: var(--panel); border-rad
 /* work area */
 .work { display: grid; grid-template-rows: minmax(0, 1fr) 6px var(--out-h, 34%); min-height: 0; min-width: 0; }
 .edwrap { display: flex; flex-direction: column; min-height: 0; background: var(--ed-bg); }
-.ftabs { display: flex; gap: 2px; padding: 6px 8px 0; background: var(--panel); border-bottom: 1px solid var(--line); }
-.ftabs button { border: 1px solid transparent; border-bottom: 0; background: transparent; padding: 5px 12px; border-radius: 8px 8px 0 0; font: 13px var(--mono); color: var(--muted); }
+.ftabs { display: flex; gap: 2px; padding: 6px 8px 0; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; }
+.ftabs button { border: 1px solid transparent; border-bottom: 0; background: transparent; padding: 5px 10px; border-radius: 8px 8px 0 0; font: 13px var(--mono); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .ftabs button.on { background: var(--ed-bg); border-color: var(--line); color: var(--fg); margin-bottom: -1px; }
+.ftabs .mainmark { color: var(--accent); font-size: 9px; }
+.ftabs .x { opacity: .5; padding: 0 2px; border-radius: 4px; }
+.ftabs .x:hover { opacity: 1; background: var(--side); }
+.ftabs .add { font-weight: 700; color: var(--accent); }
+.edwrap { position: relative; }
+.addmenu { position: absolute; z-index: 20; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 4px; display: flex; flex-direction: column; min-width: 180px; }
+.addmenu button { border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: 7px; }
+.addmenu button:hover { background: var(--side); }
 .editor { flex: 1; min-height: 0; overflow: hidden; }
 .splitter { background: var(--line); cursor: row-resize; }
-.bottom { display: grid; grid-template-columns: minmax(0, 1fr) 260px; min-height: 0; background: var(--panel); }
-.bottom.no-input { grid-template-columns: minmax(0, 1fr) 0; }
+.bottom { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; background: var(--panel); }
 .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .pane + .pane { border-left: 1px solid var(--line); }
 .pane-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); min-height: 34px; }
@@ -93,6 +100,18 @@ select.sel { border: 1px solid var(--line); background: var(--panel); border-rad
 @keyframes spin { to { transform: rotate(360deg); } }
 .console { flex: 1; margin: 0; padding: 10px 12px; overflow: auto; font: 13px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; background: var(--panel); }
 .console .e { color: var(--bad); }
+.console .a { color: var(--accent); font-weight: 600; }
+.term-line { display: inline-flex; align-items: baseline; gap: 10px; min-width: 50%; }
+.term-input { border: 0; outline: none; background: transparent; font: 600 13px/1.5 var(--mono); color: var(--accent); padding: 0; min-width: 12ch; flex: 1; caret-color: var(--accent); }
+.term-hint { color: var(--muted); font: italic 11.5px var(--sans); white-space: nowrap; }
+.gfx { flex: 1; overflow: auto; padding: 12px; background: var(--panel); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.g-title { font-weight: 600; }
+.g-stage { position: relative; width: 100%; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; outline: none; flex: none; }
+.g-stage:focus { box-shadow: 0 0 0 2px var(--accent); }
+.g-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.g-imgs { display: flex; flex-direction: column; gap: 12px; align-items: center; width: 100%; }
+.g-imgs img { max-width: 100%; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
+.g-empty { color: var(--muted); padding: 30px; text-align: center; }
 .console .i { color: var(--muted); font-style: italic; }
 .console .ln { text-decoration: underline; cursor: pointer; }
 .console .fixrow { display: flex; gap: 6px; margin: 8px 0 2px; font-family: var(--sans); }
@@ -159,9 +178,6 @@ dialog::backdrop { background: rgba(20, 18, 15, .45); }
   .mtabs { display: flex; grid-column: 1; border-top: 1px solid var(--line); background: var(--panel); }
   .mtabs button { flex: 1; border: 0; background: transparent; color: var(--muted); font-weight: 600; }
   .mtabs button.on { color: var(--accent); }
-  .bottom { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 90px; }
-  .bottom.no-input { grid-template-rows: minmax(0, 1fr) 0; }
-  .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
   .brand small, .hide-sm, .saved { display: none; }
   .project-name { max-width: 110px; }
   .top { gap: 6px; padding: 0 8px; }
@@ -210,11 +226,13 @@ dialog::backdrop { background: rgba(20, 18, 15, .45); }
 
   <main class="work" id="work">
     <section class="edwrap">
-      <nav class="ftabs" id="ftabs" hidden>
-        <button data-file="html" class="on">index.html</button>
-        <button data-file="css">style.css</button>
-        <button data-file="js">script.js</button>
-      </nav>
+      <nav class="ftabs" id="ftabs"></nav>
+      <div class="addmenu" id="addMenu" hidden>
+        <button type="button" data-m="new">📄 <span data-i18n="newFile">New file</span></button>
+        <button type="button" data-m="upload">📂 <span data-i18n="uploadFile">Add a file from my computer</span></button>
+        <button type="button" data-m="rename">✏️ <span data-i18n="renameFile">Rename this file</span></button>
+      </div>
+      <input type="file" id="uploadInput" hidden multiple>
       <div class="editor" id="editor"></div>
     </section>
     <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal"></div>
@@ -223,15 +241,13 @@ dialog::backdrop { background: rgba(20, 18, 15, .45); }
         <div class="pane-head">
           <button class="tabbtn on" id="tabOut" data-i18n="output">Output</button>
           <button class="tabbtn" id="tabPreview" data-i18n="preview" hidden>Preview</button>
+          <button class="tabbtn" id="tabGfx" data-i18n="graphics" hidden>Graphics</button>
           <button class="btn small" id="clearBtn" data-i18n="clear">Clear</button>
           <span class="status" id="status"></span>
         </div>
         <pre class="console" id="console" aria-live="polite"></pre>
         <iframe class="preview" id="preview" title="Preview" sandbox="allow-scripts allow-modals allow-forms" hidden></iframe>
-      </div>
-      <div class="pane" id="inputPane">
-        <div class="pane-head"><span data-i18n="input">Input</span><span class="status" data-i18n="inputHint">one answer per line</span></div>
-        <textarea class="stdin" id="stdin" spellcheck="false" data-i18n-placeholder="inputPlaceholder"></textarea>
+        <div class="gfx" id="gfx" hidden></div>
       </div>
     </section>
   </main>
@@ -357,6 +373,7 @@ dialog::backdrop { background: rgba(20, 18, 15, .45); }
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="editor.js"></script>
+<script src="gfx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

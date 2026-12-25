@@ -1,0 +1,369 @@
+"""turtle — turtle graphics for B.U.D.D.H.I. Code (draws in the Graphics tab).
+
+Works like Python's own turtle module: forward, back, left, right, goto, circle, penup,
+pendown, color, fillcolor, begin_fill, end_fill, pensize, speed, dot, write, stamp,
+shape, hideturtle, showturtle, bgcolor, setup, title, onkey, onclick, ontimer, mainloop, done.
+"""
+import json as _json, math as _math, time as _time
+import js as _js
+
+__all__ = ["Turtle", "Pen", "RawTurtle", "Screen", "Terminator", "TurtleGraphicsError", "mainloop", "done", "exitonclick", "bye",
+           "bgcolor", "setup", "title", "tracer", "update", "delay", "listen", "onkey", "onkeypress", "onkeyrelease", "onclick",
+           "onscreenclick", "ontimer", "screensize", "window_width", "window_height", "colormode", "clearscreen", "resetscreen",
+           "textinput", "numinput", "mode", "getscreen", "register_shape", "addshape", "getshapes"]
+
+class Terminator(Exception):
+    pass
+
+class TurtleGraphicsError(Exception):
+    pass
+
+def _send(*cmd):
+    _js.bdDrawJson(_json.dumps(cmd))
+
+_COLORMODE = [1.0]
+
+def _color(c):
+    if isinstance(c, (tuple, list)):
+        if len(c) != 3:
+            raise TurtleGraphicsError("bad color sequence: %r" % (c,))
+        r, g, b = c
+        if _COLORMODE[0] == 1.0:
+            r, g, b = (int(round(v * 255)) for v in (r, g, b))
+        return "rgb(%d,%d,%d)" % (r, g, b)
+    return str(c)
+
+_SPEEDS = {"fastest": 0, "fast": 10, "normal": 6, "slow": 3, "slowest": 1}
+
+class _Screen:
+    def __init__(self):
+        self._w, self._h = 500, 500
+        self._keys, self._clicks, self._timers = {}, [], []
+        self._tracer = 1
+        self._bg = "white"
+        self._turtles = []
+    # window
+    def setup(self, width=500, height=500, startx=None, starty=None):
+        self._w = int(width if width > 1 else 500 * width)
+        self._h = int(height if height > 1 else 500 * height)
+        _send("t_setup", self._w, self._h)
+    def screensize(self, canvwidth=None, canvheight=None, bg=None):
+        if canvwidth is None: return (self._w, self._h)
+        self.setup(canvwidth, canvheight)
+        if bg is not None: self.bgcolor(bg)
+    def window_width(self): return self._w
+    def window_height(self): return self._h
+    def title(self, text): _send("t_title", str(text))
+    def bgcolor(self, *args):
+        if not args: return self._bg
+        c = args[0] if len(args) == 1 else args
+        self._bg = c
+        _send("t_bg", _color(c))
+    def colormode(self, cmode=None):
+        if cmode is None: return _COLORMODE[0]
+        _COLORMODE[0] = float(cmode)
+    def tracer(self, n=None, delay=None):
+        if n is None: return self._tracer
+        self._tracer = n
+        _send("t_tracer", n)
+    def update(self): _send("t_update")
+    def delay(self, d=None): return 0
+    def mode(self, m=None): return "standard"
+    def clear(self):
+        _send("t_clearscreen")
+    clearscreen = clear
+    def reset(self):
+        for t in self._turtles: t.reset()
+    resetscreen = reset
+    def turtles(self): return list(self._turtles)
+    def getcanvas(self): return None
+    def register_shape(self, name, shape=None): pass
+    addshape = register_shape
+    def getshapes(self): return ["arrow", "turtle", "circle", "square", "triangle", "classic"]
+    # input
+    def textinput(self, title, prompt): return input(str(prompt) + " ")
+    def numinput(self, title, prompt, default=None, minval=None, maxval=None):
+        while True:
+            s = input(str(prompt) + " ")
+            if s == "" and default is not None: return default
+            try:
+                v = float(s)
+            except ValueError:
+                print("Please type a number."); continue
+            if (minval is not None and v < minval) or (maxval is not None and v > maxval):
+                print("Please type a number from %s to %s." % (minval, maxval)); continue
+            return v
+    # events
+    def listen(self, xdummy=None, ydummy=None): _send("t_listen")
+    def onkey(self, fun, key=None):
+        if key is None: key = ""
+        if fun is None: self._keys.pop(key, None)
+        else: self._keys[key] = fun
+        _send("t_listen")
+    onkeyrelease = onkey
+    onkeypress = onkey
+    def onclick(self, fun, btn=1, add=None):
+        if fun is None: self._clicks = []
+        elif add: self._clicks.append(fun)
+        else: self._clicks = [fun]
+        _send("t_listen")
+    onscreenclick = onclick
+    def ontimer(self, fun, t=0):
+        self._timers.append((_time.time() + t / 1000.0, fun))
+    def mainloop(self):
+        _send("t_update")
+        if not (self._keys or self._clicks or self._timers):
+            return
+        if not _js.bdCanWait():
+            print("(Key presses and clicks work in browsers that can pause a program, like a recent Chrome or Edge.)")
+            return
+        while self._keys or self._clicks or self._timers:
+            now = _time.time()
+            due = [x for x in self._timers if x[0] <= now]
+            if due:
+                self._timers = [x for x in self._timers if x[0] > now]
+                for _, f in sorted(due, key=lambda x: x[0]):
+                    f()
+                continue
+            wait = min([x[0] for x in self._timers], default=now + 3600) - now
+            from pyodide.ffi import run_sync as _run_sync
+            ev = _run_sync(_js.bdWaitEvent(int(max(0, wait) * 1000)))
+            if ev is None or ev == "":
+                continue
+            ev = _json.loads(ev)
+            if ev["kind"] == "key":
+                f = self._keys.get(ev["key"]) or self._keys.get(ev["key"].lower()) or self._keys.get("")
+                if f: f()
+            elif ev["kind"] == "click":
+                for f in list(self._clicks):
+                    f(ev["x"], ev["y"])
+    def exitonclick(self):
+        self._clicks = [lambda x, y: self.bye()]
+        try:
+            self.mainloop()
+        except Terminator:
+            pass
+    def bye(self):
+        self._keys, self._clicks, self._timers = {}, [], []
+        raise Terminator()
+
+_screen = None
+def Screen():
+    global _screen
+    if _screen is None:
+        _screen = _Screen()
+    return _screen
+
+class Turtle:
+    _count = 0
+    def __init__(self, shape="classic", undobuffersize=1000, visible=True):
+        Turtle._count += 1
+        self._id = Turtle._count
+        self._x = self._y = 0.0
+        self._h = 0.0                 # degrees, 0 = east, counter-clockwise
+        self._pen = True
+        self._pencolor = "black"
+        self._fillcolor = "black"
+        self._width = 1
+        self._speed = 3
+        self._visible = visible
+        self._shape = shape
+        self._filling = False
+        self._fillpts = []
+        self._radians = False
+        Screen()._turtles.append(self)
+        _send("t_new", self._id, shape, bool(visible))
+    # internal
+    def _state(self):
+        _send("t_state", self._id, self._x, self._y, self._h, self._visible, self._pencolor, self._fillcolor, self._shape, self._width)
+    def _moveto(self, x, y):
+        _send("t_move", self._id, self._x, self._y, x, y, self._pen, self._pencolor, self._width, self._speed)
+        self._x, self._y = float(x), float(y)
+        if self._filling: self._fillpts.append((self._x, self._y))
+    def _deg(self, a): return _math.degrees(a) if self._radians else a
+    # motion
+    def forward(self, distance):
+        r = _math.radians(self._h)
+        self._moveto(self._x + distance * _math.cos(r), self._y + distance * _math.sin(r))
+    fd = forward
+    def back(self, distance): self.forward(-distance)
+    bk = backward = back
+    def left(self, angle):
+        old = self._h
+        self._h = (self._h + self._deg(angle)) % 360
+        _send("t_turn", self._id, old, old + self._deg(angle), self._speed)
+    lt = left
+    def right(self, angle): self.left(-angle)
+    rt = right
+    def goto(self, x, y=None):
+        if y is None: x, y = x
+        self._moveto(x, y)
+    setpos = setposition = goto
+    def setx(self, x): self._moveto(x, self._y)
+    def sety(self, y): self._moveto(self._x, y)
+    def setheading(self, to_angle):
+        old = self._h
+        self._h = self._deg(to_angle) % 360
+        _send("t_turn", self._id, old, self._h, self._speed)
+    seth = setheading
+    def home(self):
+        self.goto(0, 0); self.setheading(0)
+    def circle(self, radius, extent=None, steps=None):
+        if extent is None: extent = 360
+        extent = self._deg(extent)
+        if steps is None:
+            steps = 1 + int(min(11 + abs(radius) / 6.0, 59.0) * abs(extent) / 360.0)
+        w = extent / steps
+        w2 = 0.5 * w
+        l = 2.0 * radius * _math.sin(_math.radians(w2))
+        if radius < 0: l, w, w2 = -l, -w, -w2
+        self.left(w2)
+        for _ in range(steps):
+            self.forward(l)
+            self.left(w)
+        self.left(-w2)
+    def dot(self, size=None, *color):
+        if not color: c = self._pencolor
+        else: c = _color(color[0] if len(color) == 1 else color)
+        if size is None: size = max(self._width + 4, self._width * 2)
+        _send("t_dot", self._x, self._y, size, c)
+    def stamp(self):
+        _send("t_stamp", self._id)
+        return 0
+    def clearstamps(self, n=None): pass
+    def clearstamp(self, stampid): pass
+    def undo(self): pass
+    def speed(self, speed=None):
+        if speed is None: return self._speed
+        if isinstance(speed, str): speed = _SPEEDS.get(speed, 6)
+        speed = int(round(speed))
+        if speed > 10 or speed < 0.5: speed = 0
+        self._speed = speed
+    # state
+    def position(self): return Vec2D(self._x, self._y)
+    pos = position
+    def xcor(self): return self._x
+    def ycor(self): return self._y
+    def heading(self): return _math.radians(self._h) if self._radians else self._h
+    def towards(self, x, y=None):
+        if y is None: x, y = x
+        a = _math.degrees(_math.atan2(y - self._y, x - self._x)) % 360
+        return _math.radians(a) if self._radians else a
+    def distance(self, x, y=None):
+        if y is None: x, y = x
+        return _math.hypot(x - self._x, y - self._y)
+    def degrees(self, fullcircle=360.0): self._radians = False
+    def radians(self): self._radians = True
+    # pen
+    def pendown(self): self._pen = True
+    pd = down = pendown
+    def penup(self): self._pen = False
+    pu = up = penup
+    def isdown(self): return self._pen
+    def pensize(self, width=None):
+        if width is None: return self._width
+        self._width = width
+    width = pensize
+    def pencolor(self, *args):
+        if not args: return self._pencolor
+        self._pencolor = _color(args[0] if len(args) == 1 else args)
+        self._state()
+    def fillcolor(self, *args):
+        if not args: return self._fillcolor
+        self._fillcolor = _color(args[0] if len(args) == 1 else args)
+        self._state()
+    def color(self, *args):
+        if not args: return (self._pencolor, self._fillcolor)
+        if len(args) == 1: self._pencolor = self._fillcolor = _color(args[0])
+        elif len(args) == 2: self._pencolor, self._fillcolor = _color(args[0]), _color(args[1])
+        else: self._pencolor = self._fillcolor = _color(args)
+        self._state()
+    def pen(self, pen=None, **kw): return {"shown": self._visible, "pendown": self._pen, "pencolor": self._pencolor, "fillcolor": self._fillcolor, "pensize": self._width, "speed": self._speed}
+    def begin_fill(self):
+        self._filling = True
+        self._fillpts = [(self._x, self._y)]
+    def end_fill(self):
+        if self._filling and len(self._fillpts) > 2:
+            _send("t_fill", self._id, self._fillpts, self._fillcolor)
+        self._filling = False
+        self._fillpts = []
+    def filling(self): return self._filling
+    def write(self, arg, move=False, align="left", font=("Arial", 8, "normal")):
+        _send("t_write", self._x, self._y, str(arg), self._pencolor, align, list(font) if isinstance(font, (tuple, list)) else ["Arial", 8, "normal"])
+    def clear(self): _send("t_clear", self._id)
+    def reset(self):
+        self._x = self._y = 0.0; self._h = 0.0
+        _send("t_clear", self._id); self._state()
+    def hideturtle(self):
+        self._visible = False; self._state()
+    ht = hideturtle
+    def showturtle(self):
+        self._visible = True; self._state()
+    st = showturtle
+    def isvisible(self): return self._visible
+    def shape(self, name=None):
+        if name is None: return self._shape
+        self._shape = name; self._state()
+    def shapesize(self, stretch_wid=None, stretch_len=None, outline=None): pass
+    turtlesize = shapesize
+    def getscreen(self): return Screen()
+    def clone(self):
+        t = Turtle(self._shape, visible=self._visible)
+        t._x, t._y, t._h = self._x, self._y, self._h
+        t._pencolor, t._fillcolor, t._width, t._speed, t._pen = self._pencolor, self._fillcolor, self._width, self._speed, self._pen
+        t._state()
+        return t
+    def onclick(self, fun, btn=1, add=None): Screen().onclick(fun, btn, add)
+    def ondrag(self, fun, btn=1, add=None): pass
+    def onrelease(self, fun, btn=1, add=None): pass
+    def getturtle(self): return self
+    getpen = getturtle
+
+Pen = RawTurtle = Turtle
+
+class Vec2D(tuple):
+    def __new__(cls, x, y): return tuple.__new__(cls, (x, y))
+    def __add__(self, other): return Vec2D(self[0] + other[0], self[1] + other[1])
+    def __sub__(self, other): return Vec2D(self[0] - other[0], self[1] - other[1])
+    def __mul__(self, other):
+        if isinstance(other, Vec2D): return self[0] * other[0] + self[1] * other[1]
+        return Vec2D(self[0] * other, self[1] * other)
+    __rmul__ = __mul__
+    def __neg__(self): return Vec2D(-self[0], -self[1])
+    def __abs__(self): return _math.hypot(*self)
+    def __repr__(self): return "(%.2f,%.2f)" % self
+
+_default = None
+def _t():
+    global _default
+    if _default is None:
+        _default = Turtle()
+    return _default
+def getturtle(): return _t()
+getpen = getturtle
+def getscreen(): return Screen()
+
+_TURTLE_METHODS = ["forward", "fd", "back", "bk", "backward", "left", "lt", "right", "rt", "goto", "setpos", "setposition", "setx", "sety",
+    "setheading", "seth", "home", "circle", "dot", "stamp", "clearstamps", "clearstamp", "undo", "speed", "position", "pos", "xcor", "ycor",
+    "heading", "towards", "distance", "degrees", "radians", "pendown", "pd", "down", "penup", "pu", "up", "isdown", "pensize", "width",
+    "pencolor", "fillcolor", "color", "pen", "begin_fill", "end_fill", "filling", "write", "clear", "reset", "hideturtle", "ht",
+    "showturtle", "st", "isvisible", "shape", "shapesize", "turtlesize", "clone", "ondrag", "onrelease"]
+for _name in _TURTLE_METHODS:
+    def _make(name):
+        def f(*a, **k): return getattr(_t(), name)(*a, **k)
+        f.__name__ = name
+        return f
+    globals()[_name] = _make(_name)
+    __all__.append(_name)
+
+_SCREEN_METHODS = ["bgcolor", "setup", "title", "tracer", "update", "delay", "listen", "onkey", "onkeypress", "onkeyrelease",
+    "onscreenclick", "ontimer", "screensize", "window_width", "window_height", "colormode", "clearscreen", "resetscreen",
+    "textinput", "numinput", "mode", "register_shape", "addshape", "getshapes", "mainloop", "exitonclick", "bye"]
+for _name in _SCREEN_METHODS:
+    def _make(name):
+        def f(*a, **k): return getattr(Screen(), name)(*a, **k)
+        f.__name__ = name
+        return f
+    globals()[_name] = _make(_name)
+def onclick(fun, btn=1, add=None): Screen().onclick(fun, btn, add)
+def done(): Screen().mainloop()

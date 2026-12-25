@@ -13,9 +13,17 @@ Pyodide (pyodide.org), Copyright Pyodide contributors, Mozilla Public License 2.
 
 === Java ===
 
-@live-codes/java-wasm 0.1.0 (github.com/live-codes/java), Apache License 2.0, with TeaVM and teavm-javac (Apache License 2.0). The javac compiler inside it comes from OpenJDK and is licensed under the GNU General Public License version 2 with the Classpath Exception; its notice and source pointers follow below. The classlib files are renamed to end in .wasm so every host serves them.
+@live-codes/java-wasm 0.1.0 (github.com/live-codes/java), Apache License 2.0, with TeaVM and teavm-javac (Apache License 2.0). The javac compiler inside it comes from OpenJDK and is licensed under the GNU General Public License version 2 with the Classpath Exception; its notice and source pointers follow below. The classlib files are renamed to end in .wasm so every host serves them, and B.U.D.D.H.I. changes a few lines of its worker (java-worker.js) to compile several files, stream output, read input while a program runs and give programs the project's files.
+
+=== B.U.D.D.H.I.'s own helpers ===
+
+The turtle and draw modules for Python, the Draw and Scanner classes for Java, draw.h for C/C++ and the terminal code were written for B.U.D.D.H.I. Code. The turtle module follows the API of Python's own turtle module but contains none of its code.
+
+=== Python packages ===
+
+On the website and in the Windows app, packages such as numpy, pandas, matplotlib, scipy and scikit-learn are downloaded from the Pyodide CDN (cdn.jsdelivr.net/pyodide) the first time a program imports them. Each package keeps its own open-source licence (mostly BSD, MIT, PSF or Apache 2.0); the Pyodide project lists them at https://pyodide.org.
 
 === C and C++ ===
 
-@live-codes/clang-wasm 0.3.0 (MIT), with Clang and LLD from LLVM 22.1.8 (Apache License 2.0 WITH LLVM-exception), libc++ headers and wasi-libc (Apache-2.0 WITH LLVM-exception, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0). The .gz files are renamed to end in .gz.wasm so every host serves them; B.U.D.D.H.I. changes two lines of clang-wasm.global.js so it reads the renamed files with the page's own sign-in. Its full notices follow below.
+@live-codes/clang-wasm 0.3.0 (MIT), with Clang and LLD from LLVM 22.1.8 (Apache License 2.0 WITH LLVM-exception), libc++ headers and wasi-libc (Apache-2.0 WITH LLVM-exception, Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0). The .gz files are renamed to end in .gz.wasm so every host serves them; B.U.D.D.H.I. changes a few lines of clang-wasm.global.js so it reads the renamed files with the page's own sign-in, compiles several files, streams output, lets programs read input while they run and read and write files. Its full notices follow below.
 

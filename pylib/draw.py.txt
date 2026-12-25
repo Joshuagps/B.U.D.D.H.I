@@ -1,0 +1,31 @@
+"""draw — simple drawing for B.U.D.D.H.I. Code. Pictures appear in the Graphics tab.
+
+Coordinates are pixels and (0, 0) is the top-left corner.
+Colours can be names ("red"), "#ff8800", or color(r, g, b).
+
+    import draw
+    draw.canvas(400, 300)
+    draw.background("lightblue")
+    draw.color("orange")
+    draw.fill_circle(200, 150, 60)
+"""
+import json as _json, time as _time
+import js as _js
+
+def _send(*cmd):
+    _js.bdDrawJson(_json.dumps(cmd))
+
+def canvas(width=400, height=400): _send("canvas", width, height)
+def background(color): _send("background", str(color))
+def color(r, g=None, b=None): _send("color", str(r) if g is None else "rgb(%d,%d,%d)" % (r, g, b))
+def thickness(px): _send("thickness", px)
+def line(x1, y1, x2, y2): _send("line", x1, y1, x2, y2)
+def circle(x, y, r): _send("circle", x, y, r)
+def fill_circle(x, y, r): _send("fillCircle", x, y, r)
+def rect(x, y, w, h): _send("rect", x, y, w, h)
+def fill_rect(x, y, w, h): _send("fillRect", x, y, w, h)
+def point(x, y): _send("point", x, y)
+def text_size(px): _send("textSize", px)
+def text(x, y, s): _send("text", x, y, str(s))
+def clear(): _send("clear")
+def pause(ms): _time.sleep(ms / 1000)

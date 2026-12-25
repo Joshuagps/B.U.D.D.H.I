@@ -17,16 +17,18 @@ try { const s = require("node:sea"); if (s.isSea()) sea = s; } catch (e) { /* ru
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".wasm": "application/wasm", ".txt": "text/plain; charset=utf-8",
-  ".css": "text/css; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json",
+  ".css": "text/css; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json", ".py": "text/plain; charset=utf-8",
 };
 const FILES = new Map();   // url path -> { type, gz: Buffer }
 
 // The AI helper may talk to these services (only the one you choose, with your own key),
-// and the on-device AI downloads its model from Hugging Face once.
+// the on-device AI downloads its model from Hugging Face once, and Python packages
+// (numpy, pandas, matplotlib…) download from the Pyodide CDN the first time a program uses them.
 const AI_HOSTS = [
   "https://generativelanguage.googleapis.com", "https://api.groq.com", "https://openrouter.ai", "https://api.mistral.ai",
   "https://api.openai.com", "https://api.anthropic.com",
   "https://huggingface.co", "https://*.huggingface.co", "https://*.hf.co", "https://raw.githubusercontent.com",
+  "https://cdn.jsdelivr.net",
 ];
 const CSP = [
   "default-src 'self'",
@@ -73,6 +75,9 @@ function handler(port) {
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": urlPath.startsWith("/rt/") || urlPath.startsWith("/webllm") ? "max-age=604800" : "no-cache",
       "Content-Security-Policy": CSP,
+      // lets Java and JavaScript programs wait for typing while they run (shared memory)
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "credentialless",
     };
     let body = file.gz;
     if (/\bgzip\b/.test(req.headers["accept-encoding"] || "")) headers["Content-Encoding"] = "gzip";

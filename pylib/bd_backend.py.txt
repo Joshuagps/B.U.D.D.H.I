@@ -1,0 +1,25 @@
+"""Matplotlib backend for B.U.D.D.H.I. Code: plt.show() puts the chart in the Graphics tab."""
+import io, base64
+import js
+from matplotlib.backend_bases import _Backend, FigureManagerBase
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib._pylab_helpers import Gcf
+
+def _send_figure(fig):
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=100, bbox_inches="tight")
+    js.bdImage(base64.b64encode(buf.getvalue()).decode("ascii"))
+
+class FigureManagerBD(FigureManagerBase):
+    def show(self):
+        _send_figure(self.canvas.figure)
+
+@_Backend.export
+class _BackendBD(_Backend):
+    FigureCanvas = FigureCanvasAgg
+    FigureManager = FigureManagerBD
+    @staticmethod
+    def show(*args, **kwargs):
+        for manager in Gcf.get_all_fig_managers():
+            _send_figure(manager.canvas.figure)
+        Gcf.destroy_all()
